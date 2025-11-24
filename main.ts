@@ -2,17 +2,15 @@ import {
   ZypherAgent,
   createZypherContext,
   AnthropicModelProvider,
-  ReadFileTool,
-  EditFileTool,
-  WriteFileTool,
-  BashTool,
-  GrepTool,
 } from "@corespeed/zypher";
-import { join } from "@std/path";
 
-// Load environment variables
+// Load environment variables (silently fail if .env doesn't exist)
 import { load } from "https://deno.land/std@0.224.0/dotenv/mod.ts";
-await load({ export: true });
+try {
+  await load({ export: true, allowEmptyValues: true });
+} catch {
+  // .env file not found, will check for API key later
+}
 
 /**
  * Smart Code Analyzer Agent
@@ -22,15 +20,14 @@ await load({ export: true });
  * your codebase.
  */
 class CodeAnalyzerAgent {
-  private agent: ZypherAgent;
-  private context: any;
+  private agent!: ZypherAgent;
+  private context!: Awaited<ReturnType<typeof createZypherContext>>;
   private provider: AnthropicModelProvider;
+  private workspacePath: string;
 
   constructor(workspacePath: string) {
     this.workspacePath = workspacePath;
   }
-
-  private workspacePath: string;
 
   async initialize() {
     console.log("🚀 Initializing Smart Code Analyzer Agent...\n");
@@ -48,15 +45,8 @@ class CodeAnalyzerAgent {
 
     this.provider = new AnthropicModelProvider({ apiKey });
 
-    // Create the agent
+    // Create the agent - Zypher has built-in tools automatically
     this.agent = new ZypherAgent(this.context, this.provider);
-
-    // Register essential tools for code analysis
-    this.agent.mcp.registerTool(ReadFileTool);
-    this.agent.mcp.registerTool(WriteFileTool);
-    this.agent.mcp.registerTool(EditFileTool);
-    this.agent.mcp.registerTool(BashTool);
-    this.agent.mcp.registerTool(GrepTool);
 
     console.log("✅ Agent initialized successfully!");
     console.log(`📁 Workspace: ${this.workspacePath}\n`);
@@ -79,18 +69,25 @@ Start by exploring the directory structure, then examine key files.
 Format your response in a clear, structured way with sections.
     `.trim();
 
-    const events = this.agent.runTask(task, "claude-sonnet-4-20250514");
+    const observable = this.agent.runTask(task, "claude-sonnet-4-20250514");
 
-    for await (const event of events) {
-      if (event.type === "text") {
-        process.stdout.write(event.content);
-      } else if (event.type === "tool_use") {
-        console.log(`\n🔧 Using tool: ${event.name}`);
-      }
-    }
-
-    console.log("\n" + "─".repeat(60));
-    console.log("✅ Analysis complete!\n");
+    // Subscribe to the observable
+    observable.subscribe({
+      next: (event: any) => {
+        if (event.type === "text") {
+          Deno.stdout.writeSync(new TextEncoder().encode(event.content));
+        } else if (event.type === "tool_use") {
+          console.log(`\n🔧 Using tool: ${event.name}`);
+        }
+      },
+      error: (error: Error) => {
+        console.error("\n❌ Error:", error.message);
+      },
+      complete: () => {
+        console.log("\n" + "─".repeat(60));
+        console.log("✅ Analysis complete!\n");
+      },
+    });
   }
 
   async generateDocumentation(outputFile = "DOCUMENTATION.md") {
@@ -112,18 +109,24 @@ Explore the codebase first, then create well-structured markdown documentation.
 Make it professional and easy to understand for new developers.
     `.trim();
 
-    const events = this.agent.runTask(task, "claude-sonnet-4-20250514");
+    const observable = this.agent.runTask(task, "claude-sonnet-4-20250514");
 
-    for await (const event of events) {
-      if (event.type === "text") {
-        process.stdout.write(event.content);
-      } else if (event.type === "tool_use") {
-        console.log(`\n🔧 Using tool: ${event.name}`);
-      }
-    }
-
-    console.log("\n" + "─".repeat(60));
-    console.log(`✅ Documentation generated: ${outputFile}\n`);
+    observable.subscribe({
+      next: (event: any) => {
+        if (event.type === "text") {
+          Deno.stdout.writeSync(new TextEncoder().encode(event.content));
+        } else if (event.type === "tool_use") {
+          console.log(`\n🔧 Using tool: ${event.name}`);
+        }
+      },
+      error: (error: Error) => {
+        console.error("\n❌ Error:", error.message);
+      },
+      complete: () => {
+        console.log("\n" + "─".repeat(60));
+        console.log(`✅ Documentation generated: ${outputFile}\n`);
+      },
+    });
   }
 
   async runCustomTask(taskDescription: string) {
@@ -131,21 +134,27 @@ Make it professional and easy to understand for new developers.
     console.log("─".repeat(60));
     console.log(`Task: ${taskDescription}\n`);
 
-    const events = this.agent.runTask(
+    const observable = this.agent.runTask(
       taskDescription,
       "claude-sonnet-4-20250514"
     );
 
-    for await (const event of events) {
-      if (event.type === "text") {
-        process.stdout.write(event.content);
-      } else if (event.type === "tool_use") {
-        console.log(`\n🔧 Using tool: ${event.name}`);
-      }
-    }
-
-    console.log("\n" + "─".repeat(60));
-    console.log("✅ Task complete!\n");
+    observable.subscribe({
+      next: (event: any) => {
+        if (event.type === "text") {
+          Deno.stdout.writeSync(new TextEncoder().encode(event.content));
+        } else if (event.type === "tool_use") {
+          console.log(`\n🔧 Using tool: ${event.name}`);
+        }
+      },
+      error: (error: Error) => {
+        console.error("\n❌ Error:", error.message);
+      },
+      complete: () => {
+        console.log("\n" + "─".repeat(60));
+        console.log("✅ Task complete!\n");
+      },
+    });
   }
 }
 
@@ -171,16 +180,18 @@ async function main() {
     await analyzer.initialize();
 
     switch (command) {
-      case "analyze":
+      case "analyze": {
         await analyzer.analyzeCodebase();
         break;
+      }
 
-      case "docs":
+      case "docs": {
         const outputFile = args[2] || "DOCUMENTATION.md";
         await analyzer.generateDocumentation(outputFile);
         break;
+      }
 
-      case "task":
+      case "task": {
         if (!args[2]) {
           console.error("❌ Error: Please provide a task description");
           console.log('Example: deno task start task "Add error handling to main.ts"');
@@ -188,6 +199,7 @@ async function main() {
         }
         await analyzer.runCustomTask(args.slice(2).join(" "));
         break;
+      }
 
       default:
         console.error(`❌ Unknown command: ${command}`);
@@ -195,7 +207,11 @@ async function main() {
         Deno.exit(1);
     }
   } catch (error) {
-    console.error("\n❌ Error:", error.message);
+    if (error instanceof Error) {
+      console.error("\n❌ Error:", error.message);
+    } else {
+      console.error("\n❌ Error:", String(error));
+    }
     Deno.exit(1);
   }
 }
