@@ -111,10 +111,3 @@ Once everything is working:
 - Try running the agent on THIS project (the core-speed folder itself) to see it analyze its own code
 - The agent streams responses in real-time, so you'll see it think and work
 
-## Questions?
-
-Check the other documentation files:
-- [README.md](README.md) - Full project documentation
-- [QUICK_START.md](QUICK_START.md) - 3-minute quickstart
-- [DEMO.md](DEMO.md) - Demo recording guide
-- [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) - Submission steps
