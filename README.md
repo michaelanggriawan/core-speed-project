@@ -1,8 +1,8 @@
-# Smart Code Analyzer 🔍
+# Smart Code Analyzer
 
 An intelligent AI agent built with **Zypher** (CoreSpeed's agent framework) that analyzes codebases, generates documentation, and provides actionable insights about your code.
 
-## 🎯 What It Does
+## What It Does
 
 This agent demonstrates the power of Zypher by:
 
