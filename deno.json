@@ -1,0 +1,14 @@
+{
+  "name": "@michael/zypher-code-analyzer",
+  "version": "1.0.0",
+  "tasks": {
+    "start": "deno run --allow-all main.ts",
+    "dev": "deno run --allow-all --watch main.ts",
+    "test": "deno test --allow-all"
+  },
+  "imports": {
+    "@corespeed/zypher": "jsr:@corespeed/zypher@^0.4.2",
+    "@std/path": "jsr:@std/path@^1.0.0",
+    "@std/fs": "jsr:@std/fs@^1.0.0"
+  }
+}
